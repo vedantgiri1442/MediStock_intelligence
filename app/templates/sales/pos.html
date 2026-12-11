@@ -1,0 +1,30 @@
+<!-- Add inside the left column card in app/templates/sales/pos.html -->
+<label class="form-label">Scan Product Barcode</label>
+<input type="text" id="posBarcodeInput" class="form-control mb-3" placeholder="Focus here & scan barcode..." autofocus>
+
+<script>
+    document.getElementById("posBarcodeInput").addEventListener("keypress", async (e) => {
+        if (e.key !== "Enter") return;
+        e.preventDefault();
+        const code = e.target.value.trim();
+        if (!code) return;
+
+        const res = await fetch(`/products/api/barcode/${encodeURIComponent(code)}`);
+        if (!res.ok) {
+            alert("Barcode not found in catalog.");
+            e.target.value = "";
+            return;
+        }
+        const prod = await res.json();
+        const sel = document.getElementById("productSelect");
+        const option = Array.from(sel.options).find(o => parseInt(o.value) === prod.id);
+        if (!option) {
+            alert(`${prod.product_name} has no non-expired stock available.`);
+        } else {
+            sel.value = prod.id;
+            document.getElementById("itemQty").value = 1;
+            document.getElementById("addBtn").click();
+        }
+        e.target.value = "";
+    });
+</script>

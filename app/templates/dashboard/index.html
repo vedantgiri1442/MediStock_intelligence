@@ -1,0 +1,255 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — MediStock Intelligence{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 pb-2 border-bottom gap-2">
+    <div>
+        <h4 class="fw-bold mb-0">Dashboard</h4>
+        <small class="text-muted">Overview of current medicines, batch expiry, and daily sales</small>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <a href="{{ url_for('stock.inward') }}" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-box-arrow-in-down me-1"></i>Stock Inward
+        </a>
+        <a href="{{ url_for('sales.record') }}" class="btn btn-success btn-sm">
+            <i class="bi bi-cart-check me-1"></i>Record Sale
+        </a>
+        <form method="POST" action="{{ url_for('notifications.run_scan') }}" class="d-inline">
+            <button type="submit" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-bell me-1"></i>Check Alerts
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- Summary Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="card ms-kpi-card border-start border-primary border-4 h-100">
+            <div class="card-body py-3">
+                <div class="text-muted small fw-semibold mb-1">Total Products</div>
+                <h3 class="fw-bold mb-1">{{ total_products }}</h3>
+                <a href="{{ url_for('products.list_products') }}" class="small text-decoration-none">View list</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="card ms-kpi-card border-start border-success border-4 h-100">
+            <div class="card-body py-3">
+                <div class="text-muted small fw-semibold mb-1">Available Stock</div>
+                <h3 class="fw-bold mb-1">{{ total_available_stock }}</h3>
+                <small class="text-muted">Usable units</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="card ms-kpi-card border-start border-warning border-4 h-100">
+            <div class="card-body py-3">
+                <div class="text-muted small fw-semibold mb-1">Low Stock</div>
+                <h3 class="fw-bold text-warning mb-1">{{ low_stock_count }}</h3>
+                <a href="{{ url_for('monitoring.low_stock') }}" class="small text-decoration-none">Reorder list</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="card ms-kpi-card border-start border-info border-4 h-100">
+            <div class="card-body py-3">
+                <div class="text-muted small fw-semibold mb-1">Near-Expiry</div>
+                <h3 class="fw-bold text-info mb-1">{{ near_expiry_count }}</h3>
+                <a href="{{ url_for('monitoring.expiry') }}" class="small text-decoration-none">Check batches</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="card ms-kpi-card border-start border-danger border-4 h-100">
+            <div class="card-body py-3">
+                <div class="text-muted small fw-semibold mb-1">Expired Batches</div>
+                <h3 class="fw-bold text-danger mb-1">{{ expired_count }}</h3>
+                <a href="{{ url_for('monitoring.expiry', window='expired') }}" class="small text-decoration-none text-danger">View expired</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="card ms-kpi-card border-start border-dark border-4 h-100">
+            <div class="card-body py-3">
+                <div class="text-muted small fw-semibold mb-1">Today's Sales</div>
+                <h3 class="fw-bold text-success mb-1">&#8377;{{ "%.2f"|format(today_sales_amount) }}</h3>
+                <a href="{{ url_for('sales.history') }}" class="small text-decoration-none">Sales history</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
+        <div class="card ms-card h-100">
+            <div class="card-header bg-light fw-semibold">Sales Overview (Last 7 Days)</div>
+            <div class="card-body">
+                <canvas id="salesChart" height="140"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card ms-card h-100">
+            <div class="card-header bg-light fw-semibold">Products by Category</div>
+            <div class="card-body">
+                <canvas id="categoryChart" height="140"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card ms-card h-100">
+            <div class="card-header bg-light fw-semibold">Stock Availability</div>
+            <div class="card-body">
+                <canvas id="availabilityChart" height="140"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card ms-card h-100">
+            <div class="card-header bg-light fw-semibold">Batch Expiry Summary</div>
+            <div class="card-body">
+                <canvas id="expiryChart" height="140"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Activity -->
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card ms-card h-100">
+            <div class="card-header bg-light fw-semibold d-flex justify-content-between">
+                <span>Recent Stock Inward</span>
+                <a href="{{ url_for('stock.inward') }}" class="small text-decoration-none">View all</a>
+            </div>
+            <div class="list-group list-group-flush">
+                {% for item in recent_inwards %}
+                <div class="list-group-item small d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="fw-semibold">{{ item.product_name }}</div>
+                        <span class="text-muted">Batch: {{ item.batch_number }}</span>
+                    </div>
+                    <span class="badge bg-success">+{{ item.quantity }}</span>
+                </div>
+                {% else %}
+                <div class="list-group-item small text-muted">No stock inward records yet.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card ms-card h-100">
+            <div class="card-header bg-light fw-semibold d-flex justify-content-between">
+                <span>Recent Stock Outward</span>
+                <a href="{{ url_for('stock.outward') }}" class="small text-decoration-none">View all</a>
+            </div>
+            <div class="list-group list-group-flush">
+                {% for item in recent_outwards %}
+                <div class="list-group-item small d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="fw-semibold">{{ item.product_name }}</div>
+                        <span class="text-muted">{{ item.outward_type }} | Batch: {{ item.batch_number }}</span>
+                    </div>
+                    <span class="badge bg-secondary">-{{ item.quantity }}</span>
+                </div>
+                {% else %}
+                <div class="list-group-item small text-muted">No stock outward records yet.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card ms-card h-100">
+            <div class="card-header bg-light fw-semibold d-flex justify-content-between">
+                <span>Recent Notifications</span>
+                <a href="{{ url_for('notifications.history') }}" class="small text-decoration-none">View all</a>
+            </div>
+            <div class="list-group list-group-flush">
+                {% for n in recent_notifications %}
+                <div class="list-group-item small">
+                    <div class="d-flex justify-content-between">
+                        <span class="fw-semibold">{{ n.title }}</span>
+                        <span class="badge bg-light text-dark border">{{ n.channel }}</span>
+                    </div>
+                    <div class="text-muted text-truncate">{{ n.message }}</div>
+                </div>
+                {% else %}
+                <div class="list-group-item small text-muted">No notifications logged yet.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const salesLabels = {{ sales_labels|tojson }};
+const salesValues = {{ sales_values|tojson }};
+const categoryLabels = {{ category_labels|tojson }};
+const categoryValues = {{ category_values|tojson }};
+const stockAvailValues = {{ stock_avail_values|tojson }};
+const expiryLabels = {{ expiry_labels|tojson }};
+const expiryValues = {{ expiry_values|tojson }};
+
+new Chart(document.getElementById("salesChart"), {
+    type: "line",
+    data: {
+        labels: salesLabels,
+        datasets: [{
+            label: "Sales (INR)",
+            data: salesValues,
+            borderColor: "#1b4965",
+            backgroundColor: "rgba(27, 73, 101, 0.1)",
+            fill: true,
+            tension: 0.25
+        }]
+    },
+    options: { responsive: true, plugins: { legend: { display: false } } }
+});
+
+new Chart(document.getElementById("categoryChart"), {
+    type: "bar",
+    data: {
+        labels: categoryLabels,
+        datasets: [{
+            label: "Products",
+            data: categoryValues,
+            backgroundColor: "#2d6a4f",
+            borderRadius: 4
+        }]
+    },
+    options: { responsive: true, plugins: { legend: { display: false } } }
+});
+
+new Chart(document.getElementById("availabilityChart"), {
+    type: "doughnut",
+    data: {
+        labels: ["In Stock", "Low Stock", "Out of Stock"],
+        datasets: [{
+            data: stockAvailValues,
+            backgroundColor: ["#2d6a4f", "#e09f3e", "#b5171e"]
+        }]
+    },
+    options: { responsive: true }
+});
+
+new Chart(document.getElementById("expiryChart"), {
+    type: "bar",
+    data: {
+        labels: expiryLabels,
+        datasets: [{
+            label: "Batches",
+            data: expiryValues,
+            backgroundColor: ["#2d6a4f", "#e09f3e", "#3b82f6", "#64748b", "#b5171e"],
+            borderRadius: 4
+        }]
+    },
+    options: { responsive: true, plugins: { legend: { display: false } } }
+});
+</script>
+{% endblock %}

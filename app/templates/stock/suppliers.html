@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Suppliers — MediStock Intelligence{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h3 class="fw-bold mb-0">Suppliers</h3>
+        <small class="text-muted">Manage medicine distributors and wholesalers</small>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card ms-card">
+            <div class="card-header bg-white fw-semibold">Add New Supplier</div>
+            <div class="card-body">
+                <form method="POST" class="row g-2">
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Supplier Name <span class="text-danger">*</span></label>
+                        <input type="text" name="supplier_name" class="form-control" required>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Contact Person</label>
+                        <input type="text" name="contact_person" class="form-control">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Phone</label>
+                        <input type="text" name="phone" class="form-control">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Email</label>
+                        <input type="email" name="email" class="form-control">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Address</label>
+                        <textarea name="address" rows="2" class="form-control"></textarea>
+                    </div>
+                    <div class="col-12 pt-2">
+                        <button type="submit" class="btn btn-primary w-100">Add Supplier</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="card ms-card">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 ms-table">
+                    <thead><tr><th>Supplier Name</th><th>Contact</th><th>Phone</th><th>Email</th><th>Address</th></tr></thead>
+                    <tbody>
+                        {% for s in suppliers %}
+                        <tr>
+                            <td class="fw-semibold">{{ s.supplier_name }}</td>
+                            <td class="small">{{ s.contact_person or '-' }}</td>
+                            <td class="small">{{ s.phone or '-' }}</td>
+                            <td class="small">{{ s.email or '-' }}</td>
+                            <td class="small text-muted">{{ s.address or '-' }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="5" class="text-center text-muted py-4">No suppliers registered yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,30 @@
+# Web Framework & Authentication
+Flask==3.1.3
+Flask-Login==0.6.3
+Werkzeug==3.1.9
+
+# Database (MySQL + SQLAlchemy)
+Flask-SQLAlchemy==3.1.1
+SQLAlchemy==2.1.10
+PyMySQL==1.2.4
+cryptography>=41.0.0
+
+# Environment Configuration
+python-dotenv==1.2.4
+
+# Image Processing, Barcode & OCR
+opencv-python==5.1.0.95
+zxing-cpp==3.2.2
+pytesseract==0.3.13
+Pillow==13.0.0
+
+# Reports (Excel & PDF)
+openpyxl==3.1.5
+reportlab==4.4.10
+
+# HTTP Client (WhatsApp & SMS APIs)
+requests==2.34.2
+
+# Testing & Presentation Generation
+pytest==9.2.0
+python-pptx==1.0.2

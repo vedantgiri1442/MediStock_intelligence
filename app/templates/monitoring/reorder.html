@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Reorder Suggestions — MediStock Intelligence{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h3 class="fw-bold mb-0">Reorder Suggestions</h3>
+        <small class="text-muted">Formula: Reorder Quantity = Desired Target Stock &minus; Current Usable Stock &minus; Stock Already on Order (Default Target = {{ multiplier }}&times; Min Level)</small>
+    </div>
+    <a href="{{ url_for('settings.pharmacy') }}" class="btn btn-outline-secondary btn-sm">Configure Multiplier</a>
+</div>
+
+<div class="card ms-card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 ms-table">
+            <thead>
+                <tr>
+                    <th>Product Name</th>
+                    <th>Current Available</th>
+                    <th>Min Level</th>
+                    <th>Target Stock</th>
+                    <th>On Order</th>
+                    <th>Suggested Reorder Qty</th>
+                    <th>Suggested Action</th>
+                    <th>Update</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in suggestions %}
+                <tr>
+                    <td>
+                        <div class="fw-semibold">{{ s.product_name }}</div>
+                        <small class="text-muted">{{ s.product_code }}</small>
+                    </td>
+                    <td><strong>{{ s.usable_stock }}</strong> {{ s.unit }}</td>
+                    <td>{{ s.min_stock_level }}</td>
+                    <td>{{ s.desired_target_stock }}</td>
+                    <td>{{ s.stock_on_order }}</td>
+                    <td><span class="badge bg-primary fs-6">{{ s.reorder_qty }} {{ s.unit }}</span></td>
+                    <td><span class="badge bg-{{ s.priority }}">{{ s.suggested_action }}</span></td>
+                    <td>
+                        <form method="POST" class="d-flex gap-1">
+                            <input type="hidden" name="product_id" value="{{ s.product_id }}">
+                            <input type="number" name="desired_stock" value="{{ s.desired_target_stock }}" min="1" class="form-control form-control-sm" style="width: 75px;" title="Target Stock">
+                            <input type="number" name="stock_on_order" value="{{ s.stock_on_order }}" min="0" class="form-control form-control-sm" style="width: 70px;" title="On Order">
+                            <button type="submit" class="btn btn-sm btn-outline-dark">Save</button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="8" class="text-center text-success py-4">No products currently require reordering.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

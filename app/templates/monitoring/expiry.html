@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Expiry Monitoring — MediStock Intelligence{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h3 class="fw-bold mb-0">Expiry Monitoring</h3>
+        <small class="text-muted">Batch-wise expiry tracking (configured near-expiry threshold: {{ near_days }} days)</small>
+    </div>
+</div>
+
+<!-- Summary Filter Pills -->
+<div class="row g-2 mb-3">
+    <div class="col-6 col-md-3">
+        <a href="{{ url_for('monitoring.expiry', window='expired') }}" class="card ms-card text-decoration-none p-3 border-start border-danger border-4">
+            <small class="text-muted">Expired Batches</small>
+            <h4 class="fw-bold text-danger mb-0">{{ counts.expired }}</h4>
+        </a>
+    </div>
+    <div class="col-6 col-md-3">
+        <a href="{{ url_for('monitoring.expiry', window='30') }}" class="card ms-card text-decoration-none p-3 border-start border-warning border-4">
+            <small class="text-muted">Within 30 Days</small>
+            <h4 class="fw-bold text-warning mb-0">{{ counts.d30 }}</h4>
+        </a>
+    </div>
+    <div class="col-6 col-md-3">
+        <a href="{{ url_for('monitoring.expiry', window='60') }}" class="card ms-card text-decoration-none p-3 border-start border-info border-4">
+            <small class="text-muted">31 - 60 Days</small>
+            <h4 class="fw-bold text-info mb-0">{{ counts.d60 }}</h4>
+        </a>
+    </div>
+    <div class="col-6 col-md-3">
+        <a href="{{ url_for('monitoring.expiry', window='90') }}" class="card ms-card text-decoration-none p-3 border-start border-primary border-4">
+            <small class="text-muted">61 - 90 Days</small>
+            <h4 class="fw-bold text-primary mb-0">{{ counts.d90 }}</h4>
+        </a>
+    </div>
+</div>
+
+<div class="btn-group mb-3">
+    <a href="{{ url_for('monitoring.expiry', window='all') }}" class="btn btn-sm btn-{{ 'dark' if window_filter == 'all' else 'outline-dark' }}">All Alerts (<=90d + Expired)</a>
+    <a href="{{ url_for('monitoring.expiry', window='expired') }}" class="btn btn-sm btn-{{ 'danger' if window_filter == 'expired' else 'outline-danger' }}">Expired Only</a>
+    <a href="{{ url_for('monitoring.expiry', window='30') }}" class="btn btn-sm btn-{{ 'warning' if window_filter == '30' else 'outline-warning' }}"><= 30 Days</a>
+    <a href="{{ url_for('monitoring.expiry', window='60') }}" class="btn btn-sm btn-{{ 'info' if window_filter == '60' else 'outline-info' }}"><= 60 Days</a>
+    <a href="{{ url_for('monitoring.expiry', window='90') }}" class="btn btn-sm btn-{{ 'primary' if window_filter == '90' else 'outline-primary' }}"><= 90 Days</a>
+</div>
+
+<div class="card ms-card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 ms-table">
+            <thead>
+                <tr><th>Product</th><th>Batch No</th><th>Available Qty</th><th>Expiry Date</th><th>Days Left</th><th>Status</th><th class="text-end">Action</th></tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr>
+                    <td>
+                        <div class="fw-semibold">{{ item.product_name }}</div>
+                        <small class="text-muted">{{ item.product_code }} | {{ item.category }}</small>
+                    </td>
+                    <td><code>{{ item.batch_number }}</code></td>
+                    <td><strong>{{ item.available_qty }}</strong></td>
+                    <td>{{ item.expiry_date.strftime('%Y-%m-%d') if item.expiry_date else '-' }}</td>
+                    <td>{{ item.expiry_info.days_left }}</td>
+                    <td><span class="badge bg-{{ item.expiry_info.badge }}">{{ item.expiry_info.status }}</span></td>
+                    <td class="text-end">
+                        <a href="{{ url_for('batches.edit_batch', batch_id=item.id) }}" class="btn btn-sm btn-outline-secondary">Manage Batch</a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" class="text-center text-muted py-4">No batches fall in this expiry window.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

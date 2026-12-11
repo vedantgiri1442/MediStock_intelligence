@@ -1,0 +1,73 @@
+<!-- Add above your Product Form in app/templates/products/add.html -->
+<div class="card mb-4 border-info">
+    <div class="card-header bg-info text-white fw-bold">Smart Registration (Barcode & Strip OCR)</div>
+    <div class="card-body row g-3">
+        <div class="col-md-6">
+            <label class="form-label">Scan or Enter Barcode</label>
+            <div class="input-group">
+                <input type="text" id="barcodeScanInput" class="form-control" placeholder="Scan barcode...">
+                <button type="button" id="barcodeLookupBtn" class="btn btn-outline-primary">Lookup</button>
+            </div>
+            <small id="barcodeStatus" class="text-muted"></small>
+        </div>
+
+        <div class="col-md-6">
+            <label class="form-label">Upload Medicine Strip / Box Image (OCR)</label>
+            <div class="input-group">
+                <input type="file" id="ocrImageInput" accept="image/*" class="form-control">
+                <button type="button" id="ocrUploadBtn" class="btn btn-outline-success">Extract Info</button>
+            </div>
+            <small id="ocrStatus" class="text-muted"></small>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.getElementById("barcodeLookupBtn").addEventListener("click", async () => {
+        const code = document.getElementById("barcodeScanInput").value.trim();
+        const statusEl = document.getElementById("barcodeStatus");
+        if (!code) return;
+
+        // Populate the form's barcode field automatically
+        const barcodeField = document.querySelector("[name='barcode']");
+        if (barcodeField) barcodeField.value = code;
+
+        const res = await fetch(`/products/api/barcode/${encodeURIComponent(code)}`);
+        if (res.ok) {
+            const data = await res.json();
+            statusEl.textContent = `Existing product found: ${data.product_name} (${data.product_code})`;
+            statusEl.className = "text-warning fw-bold";
+        } else {
+            statusEl.textContent = "New barcode ready to register.";
+            statusEl.className = "text-success";
+        }
+    });
+
+    document.getElementById("ocrUploadBtn").addEventListener("click", async () => {
+        const fileInput = document.getElementById("ocrImageInput");
+        const statusEl = document.getElementById("ocrStatus");
+        if (!fileInput.files.length) return alert("Select an image first.");
+
+        statusEl.textContent = "Extracting text from label...";
+        const formData = new FormData();
+        formData.append("image", fileInput.files[0]);
+
+        const res = await fetch("/products/api/ocr-extract", {
+            method: "POST",
+            body: formData
+        });
+        const result = await res.json();
+
+        if (result.success) {
+            const nameField = document.querySelector("[name='product_name']");
+            if (nameField && result.data.product_name && !nameField.value) {
+                nameField.value = result.data.product_name;
+            }
+            statusEl.textContent = `Extracted — Name: "${result.data.product_name}" | Batch: "${result.data.batch_number}" | Exp: "${result.data.expiry_date_raw}" | MRP: "${result.data.mrp}"`;
+            statusEl.className = "text-success";
+        } else {
+            statusEl.textContent = result.message;
+            statusEl.className = "text-danger";
+        }
+    });
+</script>

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3>Batch & Expiry Inventory</h3>
+        <a href="{{ url_for('stock.inward_stock') }}" class="btn btn-primary">+ Inward Stock</a>
+    </div>
+    <table class="table table-bordered table-hover align-middle">
+        <thead class="table-dark">
+            <tr>
+                <th>Product</th>
+                <th>Batch #</th>
+                <th>Available / Purchased</th>
+                <th>Selling / MRP</th>
+                <th>Expiry Date</th>
+                <th>Status</th>
+                <th>Outward Adjustment</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for b in batches %}
+            <tr
+                class="{% if b.expiry_date < today %}table-danger{% elif b.expiry_date <= warning_date %}table-warning{% endif %}">
+                <td>{{ b.product.product_name }} <small class="text-muted">({{ b.product.product_code }})</small></td>
+                <td>{{ b.batch_number }}</td>
+                <td>{{ b.available_qty }} / {{ b.purchase_qty }}</td>
+                <td>₹{{ b.selling_price }} / ₹{{ b.mrp }}</td>
+                <td>{{ b.expiry_date }}</td>
+                <td>
+                    {% if b.expiry_date < today %}<span class="badge bg-danger">Expired</span>
+                        {% elif b.expiry_date <= warning_date %}<span class="badge bg-warning text-dark">Expiring
+                            Soon</span>
+                            {% else %}<span class="badge bg-success">{{ b.status }}</span>{% endif %}
+                </td>
+                <td>
+                    {% if b.available_qty > 0 %}
+                    <form method="POST" action="{{ url_for('stock.outward_stock') }}" class="d-flex gap-1">
+                        <input type="hidden" name="batch_id" value="{{ b.id }}">
+                        <input type="number" name="quantity" min="1" max="{{ b.available_qty }}"
+                            class="form-control form-control-sm" style="width:70px" placeholder="Qty" required>
+                        <select name="outward_type" class="form-select form-select-sm" style="width:110px">
+                            <option value="Damaged">Damaged</option>
+                            <option value="Expired">Expired</option>
+                            <option value="Adjustment">Adjust</option>
+                        </select>
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Deduct</button>
+                    </form>
+                    {% else %}-{% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

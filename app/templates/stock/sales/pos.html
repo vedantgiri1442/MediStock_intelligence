@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container mt-4">
+    <h3>FEFO Point of Sale</h3>
+    <div class="row g-4">
+        <div class="col-md-5">
+            <div class="card p-3 shadow-sm">
+                <label class="form-label">Customer Name</label>
+                <input type="text" id="customerName" class="form-control mb-3" value="Walk-in Customer">
+
+                <label class="form-label">Select Medicine (Non-Expired Stock)</label>
+                <select id="productSelect" class="form-select mb-3">
+                    {% for product, total_qty, unit_price in items %}
+                    <option value="{{ product.id }}" data-name="{{ product.product_name }}"
+                        data-price="{{ unit_price }}" data-max="{{ total_qty }}">
+                        {{ product.product_name }} — ₹{{ unit_price }} (Avail: {{ total_qty }})
+                    </option>
+                    {% endfor %}
+                </select>
+
+                <label class="form-label">Quantity</label>
+                <input type="number" id="itemQty" class="form-control mb-3" value="1" min="1">
+
+                <button type="button" id="addBtn" class="btn btn-primary w-100">Add to Bill</button>
+            </div>
+        </div>
+
+        <div class="col-md-7">
+            <div class="card p-3 shadow-sm">
+                <h5>Current Bill</h5>
+                <table class="table table-sm" id="cartTable">
+                    <thead>
+                        <tr>
+                            <th>Medicine</th>
+                            <th>Qty</th>
+                            <th>Est. Unit Price</th>
+                            <th>Subtotal</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+                <div class="d-flex justify-content-between align-items-center mt-3">
+                    <h5>Total: ₹<span id="grandTotal">0.00</span></h5>
+                    <button type="button" id="checkoutBtn" class="btn btn-success">Complete FEFO Sale</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const cart = [];
+    function renderCart() {
+        const tbody = document.querySelector("#cartTable tbody");
+        tbody.innerHTML = "";
+        let total = 0;
+        cart.forEach((item, idx) => {
+            const sub = item.quantity * item.price;
+            total += sub;
+            tbody.innerHTML += `<tr>
+      <td>${item.name}</td>
+      <td>${item.quantity}</td>
+      <td>₹${item.price.toFixed(2)}</td>
+      <td>₹${sub.toFixed(2)}</td>
+      <td><button class="btn btn-sm btn-danger" onclick="cart.splice(${idx},1);renderCart()">x</button></td>
+    </tr>`;
+        });
+        document.getElementById("grandTotal").textContent = total.toFixed(2);
+    }
+
+    document.getElementById("addBtn").addEventListener("click", () => {
+        const sel = document.getElementById("productSelect");
+        const opt = sel.options[sel.selectedIndex];
+        if (!opt) return;
+        const id = parseInt(opt.value);
+        const qty = parseInt(document.getElementById("itemQty").value);
+        const max = parseInt(opt.dataset.max);
+        if (qty <= 0 || qty > max) return alert("Invalid quantity or exceeds available stock.");
+
+        const existing = cart.find(c => c.product_id === id);
+        if (existing) {
+            if (existing.quantity + qty > max) return alert("Exceeds total stock.");
+            existing.quantity += qty;
+        } else {
+            cart.push({ product_id: id, name: opt.dataset.name, price: parseFloat(opt.dataset.price), quantity: qty });
+        }
+        renderCart();
+    });
+
+    document.getElementById("checkoutBtn").addEventListener("click", async () => {
+        if (!cart.length) return alert("Cart is empty.");
+        const res = await fetch("{{ url_for('sales.checkout') }}", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                customer_name: document.getElementById("customerName").value,
+                items: cart.map(c => ({ product_id: c.product_id, quantity: c.quantity }))
+            })
+        });
+        const data = await res.json();
+        if (data.success) {
+            window.location.href = data.invoice_url;
+        } else {
+            alert(data.message);
+        }
+    });
+</script>
+{% endblock %}

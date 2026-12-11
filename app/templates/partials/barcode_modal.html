@@ -1,0 +1,40 @@
+<!-- Reusable Auto-Fill Barcode Camera & Mobile Bridge Modal -->
+<div class="modal fade" id="globalBarcodeModal" tabindex="-1" aria-labelledby="globalBarcodeModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-dark text-white py-2">
+                <h6 class="modal-title fw-bold" id="globalBarcodeModalLabel">
+                    <i class="bi bi-upc-scan me-2"></i>Auto-Scan Product Barcode
+                </h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <!-- Direct Mobile Camera Button (works on phones over HTTP & HTTPS) -->
+                <div class="mb-2">
+                    <label for="modalBarcodeImageInput" class="btn btn-success btn-sm w-100 fw-semibold py-2" style="cursor: pointer;">
+                        <i class="bi bi-phone me-1"></i>Scan with Mobile Camera / Upload Barcode Photo
+                    </label>
+                    <input type="file" id="modalBarcodeImageInput" accept="image/*" capture="environment" class="d-none">
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mb-1 gap-2">
+                    <small class="text-muted">Live Webcam / Phone Stream:</small>
+                    <select id="modalCameraSelect" class="form-select form-select-sm d-none" style="max-width: 190px;"></select>
+                </div>
+                <div id="modalBarcodeReader" class="border rounded bg-light text-center overflow-hidden mb-2" style="min-height: 200px;">
+                    <span class="text-muted small d-block py-5">Starting camera...</span>
+                </div>
+                <div id="modalCamStatus" class="small text-muted mb-2"></div>
+
+                <!-- Wireless Phone-to-PC Pairing -->
+                <div class="border-top pt-2 mt-2 d-flex align-items-center gap-3">
+                    <img src="{{ url_for('products.api_mobile_qr_png') }}" alt="Phone Scanner QR" class="border rounded" style="width: 72px; height: 72px;">
+                    <div class="small">
+                        <div class="fw-semibold text-primary"><i class="bi bi-wifi me-1"></i>Use Phone as Wireless Scanner</div>
+                        <div class="text-muted" style="font-size: 0.78rem;">Scan this QR with your phone camera (same Wi-Fi) — any barcode you snap on your phone auto-fills this form!</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

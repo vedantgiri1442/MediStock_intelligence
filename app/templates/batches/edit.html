@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Edit Batch — MediStock Intelligence{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h3 class="fw-bold mb-0">Edit Batch: {{ batch.batch_number }}</h3>
+        <small class="text-muted">Product: {{ product.product_name if product else '-' }} | Available Qty: {{ batch.available_qty }}</small>
+    </div>
+    <a href="{{ url_for('batches.list_batches') }}" class="btn btn-outline-secondary btn-sm">All Batches</a>
+</div>
+
+<div class="card ms-card">
+    <div class="card-body p-4">
+        <form method="POST" class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Batch Number <span class="text-danger">*</span></label>
+                <input type="text" name="batch_number" class="form-control" value="{{ batch.batch_number }}" required>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Supplier</label>
+                <select name="supplier_id" class="form-select">
+                    <option value="">-- Optional --</option>
+                    {% for s in suppliers %}
+                    <option value="{{ s.id }}" {% if batch.supplier_id == s.id %}selected{% endif %}>{{ s.supplier_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Batch Status</label>
+                <select name="status" class="form-select">
+                    <option value="Active" {% if batch.status == 'Active' %}selected{% endif %}>Active</option>
+                    <option value="Quarantined" {% if batch.status == 'Quarantined' %}selected{% endif %}>Quarantined (Blocked from Sale)</option>
+                    <option value="Expired" {% if batch.status == 'Expired' %}selected{% endif %}>Expired (Blocked from Sale)</option>
+                </select>
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Purchase Price</label>
+                <input type="number" step="0.01" min="0" name="purchase_price" class="form-control" value="{{ batch.purchase_price }}" required>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Selling Price</label>
+                <input type="number" step="0.01" min="0" name="selling_price" class="form-control" value="{{ batch.selling_price }}" required>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">MRP</label>
+                <input type="number" step="0.01" min="0" name="mrp" class="form-control" value="{{ batch.mrp }}" required>
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Manufacturing Date</label>
+                <input type="date" name="mfg_date" class="form-control" value="{{ batch.mfg_date.strftime('%Y-%m-%d') if batch.mfg_date else '' }}">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Expiry Date</label>
+                <input type="date" name="expiry_date" class="form-control" value="{{ batch.expiry_date.strftime('%Y-%m-%d') if batch.expiry_date else '' }}" required>
+            </div>
+
+            <div class="col-12 pt-2">
+                <button type="submit" class="btn btn-primary px-4">Update Batch</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

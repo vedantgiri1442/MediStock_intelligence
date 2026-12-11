@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% block title %}Product Photo OCR — MediStock Intelligence{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h3 class="fw-bold mb-0">Medicine Packaging OCR Registration</h3>
+        <small class="text-muted">Upload or capture medicine box photo — text extraction runs automatically with OpenCV + Tesseract OCR</small>
+    </div>
+    <a href="{{ url_for('products.add_product') }}" class="btn btn-outline-secondary btn-sm">Switch to Manual Entry</a>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-5">
+        <div class="card ms-card">
+            <div class="card-header bg-light fw-semibold">
+                <span><i class="bi bi-camera me-1"></i> Step 1: Upload Packaging Image</span>
+            </div>
+            <div class="card-body">
+                <form id="ocrUploadForm" method="POST" enctype="multipart/form-data">
+                    <input type="hidden" name="action" value="extract">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Medicine Box / Strip Photo (PNG, JPG, WEBP)</label>
+                        <input type="file" id="ocrImageInput" name="package_image" accept=".png,.jpg,.jpeg,.webp" capture="environment" class="form-control" required>
+                    </div>
+                    <div id="ocrPreviewWrap" class="d-none text-center mb-3">
+                        <img id="ocrPreviewImg" src="" alt="Packaging preview" class="img-fluid rounded border" style="max-height: 150px;">
+                        <div id="ocrAutoStatus" class="small text-primary mt-1">
+                            <span class="spinner-border spinner-border-sm me-1"></span>Automatically extracting text with OpenCV &amp; OCR...
+                        </div>
+                    </div>
+                    <button type="submit" id="ocrSubmitBtn" class="btn btn-primary w-100">
+                        <i class="bi bi-cpu me-1"></i> Extract Text with OpenCV &amp; OCR
+                    </button>
+                </form>
+
+                {% if ocr_result and ocr_result.raw_text %}
+                <div class="mt-3">
+                    <label class="form-label small fw-semibold text-muted">Raw Extracted OCR Text</label>
+                    <textarea class="form-control form-control-sm bg-light" rows="7" readonly>{{ ocr_result.raw_text }}</textarea>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card ms-card">
+            <div class="card-header bg-white fw-semibold"><i class="bi bi-pencil-square me-1 text-success"></i> Step 2: Review, Edit &amp; Confirm Before Saving</div>
+            <div class="card-body">
+                <div class="alert alert-info small py-2">
+                    Only text detected on the packaging is pre-filled. Missing fields remain blank—please verify and complete them before confirming.
+                </div>
+
+                {% set ex = ocr_result.extracted if ocr_result else {} %}
+                <form method="POST" class="row g-3">
+                    <input type="hidden" name="action" value="confirm_save">
+                    <input type="hidden" name="raw_text" value="{{ ocr_result.raw_text if ocr_result else '' }}">
+
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Product Name <span class="text-danger">*</span></label>
+                        <input type="text" name="product_name" class="form-control" value="{{ ex.get('product_name', '') }}" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Category</label>
+                        <select name="category" class="form-select">
+                            {% for cat in categories %}
+                            <option value="{{ cat }}">{{ cat }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Barcode (Optional)</label>
+                        <div class="input-group">
+                            <input type="text" name="barcode" id="ocrBarcodeInput" class="form-control" placeholder="Scan or type">
+                            <button type="button" id="ocrBarcodeScanBtn" class="btn btn-outline-primary" title="Scan Barcode">
+                                <i class="bi bi-camera"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Manufacturer</label>
+                        <input type="text" name="manufacturer" class="form-control" value="{{ ex.get('manufacturer', '') }}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Composition</label>
+                        <input type="text" name="composition" class="form-control" value="{{ ex.get('composition', '') }}">
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Pack Size</label>
+                        <input type="text" name="pack_size" class="form-control" placeholder="e.g. 10 Tablets">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Unit</label>
+                        <select name="unit" class="form-select">
+                            {% for u in units %}<option value="{{ u }}">{{ u }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Min Stock Level</label>
+                        <input type="number" name="min_stock_level" min="0" class="form-control" value="{{ default_min_stock }}">
+                    </div>
+
+                    <hr class="my-2">
+                    <div class="col-12"><strong class="small text-primary">Optional: Also Register Initial Batch from Packaging</strong></div>
+
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Batch Number</label>
+                        <input type="text" name="batch_number" class="form-control" value="{{ ex.get('batch_number', '') }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Mfg Date</label>
+                        <input type="date" name="mfg_date" class="form-control" value="{{ ex.get('mfg_date', '') }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Expiry Date</label>
+                        <input type="date" name="expiry_date" class="form-control" value="{{ ex.get('expiry_date', '') }}">
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">MRP (&#8377;)</label>
+                        <input type="number" step="0.01" min="0" name="mrp" class="form-control" value="{{ ex.get('mrp', '') }}">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Purchase Price</label>
+                        <input type="number" step="0.01" min="0" name="purchase_price" class="form-control">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Selling Price</label>
+                        <input type="number" step="0.01" min="0" name="selling_price" class="form-control">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Initial Qty</label>
+                        <input type="number" min="1" name="initial_qty" class="form-control">
+                    </div>
+
+                    <div class="col-12 pt-2">
+                        <button type="submit" class="btn btn-success px-4"><i class="bi bi-check2-circle me-1"></i>Confirm &amp; Save Product</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const ocrInput = document.getElementById("ocrImageInput");
+const ocrForm = document.getElementById("ocrUploadForm");
+const ocrPreviewWrap = document.getElementById("ocrPreviewWrap");
+const ocrPreviewImg = document.getElementById("ocrPreviewImg");
+const ocrSubmitBtn = document.getElementById("ocrSubmitBtn");
+
+ocrInput.addEventListener("change", () => {
+    if (ocrInput.files && ocrInput.files[0]) {
+        ocrPreviewImg.src = URL.createObjectURL(ocrInput.files[0]);
+        ocrPreviewWrap.classList.remove("d-none");
+        ocrSubmitBtn.disabled = true;
+        ocrForm.submit();
+    }
+});
+
+MediStockBarcode.attach({
+    inputId: "ocrBarcodeInput",
+    scanBtnId: "ocrBarcodeScanBtn",
+    onResult: async () => {}
+});
+</script>
+{% endblock %}

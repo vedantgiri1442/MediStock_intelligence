@@ -1,0 +1,34 @@
+======================================================================
+  MediStock Intelligence - Quick Installation & Running Guide (XAMPP)
+======================================================================
+
+1. START XAMPP MYSQL
+   - Open XAMPP Control Panel -> Click "Start" next to MySQL (port 3306).
+
+2. INSTALL PACKAGES (First Time Only)
+   Open CMD in this folder:
+     cd C:\project_vedant\MediStock_Intelligence
+     pip install -r requirements.txt
+
+3. SETUP DATABASE & ADMIN (First Time Only)
+     python scripts\setup_db.py
+     python scripts\create_admin.py --username admin --password YourPassword123
+     python scripts\seed_sample_data.py
+
+4. RUN THE APPLICATION
+     python app.py
+   (Or double-click start_medistock.bat)
+
+5. OPEN IN BROWSER
+   - PC URL     : http://127.0.0.1:5000
+   - Login ID   : admin
+   - Password   : (the password you created in step 3)
+
+6. MOBILE CAMERA BARCODE SCANNER
+   - On Phone   : Tap "Tap to Scan with Mobile Camera (Take Photo)"
+   - Wireless   : Scan the on-screen QR code with your phone (same Wi-Fi)
+                  to send scanned barcodes straight to your PC forms!
+
+7. RUN AUTOMATED TESTS
+     pytest -v
+======================================================================

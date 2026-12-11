@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}Sales History — MediStock Intelligence{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h3 class="fw-bold mb-0">Sales History &amp; Summaries</h3>
+        <small class="text-muted">View recorded sales, daily sales summary, and product-wise sales performance</small>
+    </div>
+    <a href="{{ url_for('sales.record') }}" class="btn btn-success btn-sm"><i class="bi bi-cart-check me-1"></i>Record Sale</a>
+</div>
+
+<div class="card ms-card mb-3">
+    <div class="card-body py-3">
+        <form method="GET" class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold mb-1">Product</label>
+                <select name="product_id" class="form-select form-select-sm">
+                    <option value="">All Products</option>
+                    {% for p in products %}
+                    <option value="{{ p.id }}" {% if selected_product == (p.id|string) %}selected{% endif %}>{{ p.product_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">From Date</label>
+                <input type="date" name="date_from" value="{{ date_from }}" class="form-control form-control-sm">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">To Date</label>
+                <input type="date" name="date_to" value="{{ date_to }}" class="form-control form-control-sm">
+            </div>
+            <div class="col-md-2 d-flex gap-1">
+                <button type="submit" class="btn btn-dark btn-sm w-100">Filter</button>
+                <a href="{{ url_for('sales.history') }}" class="btn btn-outline-secondary btn-sm">Reset</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-6">
+        <div class="card ms-card p-3">
+            <small class="text-muted">Total Filtered Sales Revenue</small>
+            <h4 class="fw-bold text-success mb-0">&#8377;{{ "%.2f"|format(total_revenue) }}</h4>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card ms-card p-3">
+            <small class="text-muted">Total Units Sold</small>
+            <h4 class="fw-bold text-primary mb-0">{{ total_units }}</h4>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
+        <div class="card ms-card h-100">
+            <div class="card-header bg-white fw-semibold">Daily Sales Summary</div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0 ms-table">
+                    <thead><tr><th>Date</th><th>Transactions</th><th>Units Sold</th><th>Revenue</th></tr></thead>
+                    <tbody>
+                        {% for day, d in daily_summary %}
+                        <tr>
+                            <td>{{ day }}</td>
+                            <td>{{ d.count }}</td>
+                            <td>{{ d.qty }}</td>
+                            <td class="fw-semibold">&#8377;{{ "%.2f"|format(d.revenue) }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="4" class="text-center text-muted py-3">No daily data.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card ms-card h-100">
+            <div class="card-header bg-white fw-semibold">Product-Wise Sales Summary</div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0 ms-table">
+                    <thead><tr><th>Product</th><th>Units Sold</th><th>Total Revenue</th></tr></thead>
+                    <tbody>
+                        {% for ps in product_summary %}
+                        <tr>
+                            <td class="fw-semibold">{{ ps.product_name }}</td>
+                            <td>{{ ps.qty }}</td>
+                            <td class="fw-semibold text-success">&#8377;{{ "%.2f"|format(ps.revenue) }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="3" class="text-center text-muted py-3">No product sales data.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card ms-card">
+    <div class="card-header bg-white fw-semibold">All Sales Transactions</div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 ms-table">
+            <thead>
+                <tr><th>Sale Code</th><th>Date</th><th>Product</th><th>Batch</th><th>Qty</th><th>Price</th><th>Total</th><th>Customer</th></tr>
+            </thead>
+            <tbody>
+                {% for s in sales %}
+                <tr>
+                    <td><code>{{ s.sale_code }}</code></td>
+                    <td>{{ s.sale_date.strftime('%Y-%m-%d') if s.sale_date else '-' }}</td>
+                    <td class="fw-semibold">{{ s.product_name }}</td>
+                    <td><code>{{ s.batch_number }}</code></td>
+                    <td>{{ s.quantity_sold }}</td>
+                    <td>&#8377;{{ "%.2f"|format(s.selling_price) }}</td>
+                    <td class="fw-bold text-success">&#8377;{{ "%.2f"|format(s.total_amount) }}</td>
+                    <td class="small">{{ s.customer_name }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="8" class="text-center text-muted py-4">No sales match your filter.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

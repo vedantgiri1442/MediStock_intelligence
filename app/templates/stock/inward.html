@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% block title %}Stock Inward — MediStock Intelligence{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h3 class="fw-bold mb-0">Stock Inward (Purchases)</h3>
+        <small class="text-muted">Scan barcode to auto-fill product, supplier &amp; reference prices; enter batch &amp; quantity</small>
+    </div>
+    <a href="{{ url_for('stock.suppliers') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-truck me-1"></i>Manage Suppliers</a>
+</div>
+
+<div class="card ms-card mb-3 border-primary border-opacity-50">
+    <div class="card-body py-3">
+        <div class="row g-2 align-items-center">
+            <div class="col-md-3">
+                <span class="fw-semibold small text-dark"><i class="bi bi-upc-scan me-1"></i>Scan Barcode:</span>
+            </div>
+            <div class="col-md-6">
+                <div class="input-group input-group-sm">
+                    <input type="text" id="inwardBarcodeInput" class="form-control" placeholder="Scan medicine barcode or type &amp; press Enter..." autofocus>
+                    <button type="button" id="inwardScanBtn" class="btn btn-primary">
+                        <i class="bi bi-camera me-1"></i>Scan with Camera
+                    </button>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div id="inwardBarcodeStatus" class="small text-muted">Ready to scan</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card ms-card mb-4">
+    <div class="card-header bg-white fw-semibold">Record Stock Inward</div>
+    <div class="card-body">
+        <form method="POST" class="row g-3">
+            <div class="col-md-5">
+                <label class="form-label small fw-semibold">Product <span class="text-danger">*</span></label>
+                <select name="product_id" id="inwardProduct" class="form-select" required>
+                    <option value="">-- Select Product --</option>
+                    {% for p in products %}
+                    <option value="{{ p.id }}">{{ p.product_name }} ({{ p.product_code }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Batch Number <span class="text-danger">*</span></label>
+                <input type="text" name="batch_number" id="inwardBatch" class="form-control" placeholder="e.g. B-2026A" required>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Supplier</label>
+                <select name="supplier_id" id="inwardSupplier" class="form-select">
+                    <option value="">-- Select Supplier --</option>
+                    {% for s in suppliers %}
+                    <option value="{{ s.id }}">{{ s.supplier_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Qty Received <span class="text-danger">*</span></label>
+                <input type="number" name="quantity" id="inwardQty" min="1" class="form-control" required>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Purchase Price <span class="text-danger">*</span></label>
+                <input type="number" step="0.01" min="0" name="purchase_price" id="inwardPurchasePrice" class="form-control" required>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">MRP <span class="text-danger">*</span></label>
+                <input type="number" step="0.01" min="0" name="mrp" id="inwardMrp" class="form-control" required>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Selling Price <span class="text-danger">*</span></label>
+                <input type="number" step="0.01" min="0" name="selling_price" id="inwardSellingPrice" class="form-control" required>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Mfg Date</label>
+                <input type="date" name="mfg_date" class="form-control">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Expiry Date <span class="text-danger">*</span></label>
+                <input type="date" name="expiry_date" class="form-control" required>
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Purchase Date <span class="text-danger">*</span></label>
+                <input type="date" name="purchase_date" class="form-control" value="{{ today_str }}" required>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Invoice Number</label>
+                <input type="text" name="invoice_no" class="form-control" placeholder="Auto-generated if blank">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold">Notes</label>
+                <input type="text" name="notes" class="form-control" placeholder="Optional remarks">
+            </div>
+
+            <div class="col-12">
+                <button type="submit" class="btn btn-primary px-4"><i class="bi bi-box-arrow-in-down me-1"></i>Add Stock Inward</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card ms-card">
+    <div class="card-header bg-white fw-semibold">Recent Stock Inward Entries</div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 ms-table">
+            <thead>
+                <tr><th>Invoice</th><th>Date</th><th>Product</th><th>Batch</th><th>Supplier</th><th>Qty</th><th>Unit Cost</th><th>Total Cost</th></tr>
+            </thead>
+            <tbody>
+                {% for item in recent_inwards %}
+                <tr>
+                    <td><code>{{ item.invoice_no }}</code></td>
+                    <td>{{ item.purchase_date.strftime('%Y-%m-%d') if item.purchase_date else '-' }}</td>
+                    <td class="fw-semibold">{{ item.product_name }}</td>
+                    <td><code>{{ item.batch_number }}</code></td>
+                    <td class="small">{{ item.supplier_name }}</td>
+                    <td><span class="badge bg-success">+{{ item.quantity }}</span></td>
+                    <td>&#8377;{{ "%.2f"|format(item.purchase_price) }}</td>
+                    <td>&#8377;{{ "%.2f"|format(item.total_cost) }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="8" class="text-center text-muted py-3">No inward records yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const inwardProd = document.getElementById("inwardProduct");
+const inwardBatch = document.getElementById("inwardBatch");
+const inwardSupplier = document.getElementById("inwardSupplier");
+const inwardPP = document.getElementById("inwardPurchasePrice");
+const inwardMrp = document.getElementById("inwardMrp");
+const inwardSP = document.getElementById("inwardSellingPrice");
+const inwardStatus = document.getElementById("inwardBarcodeStatus");
+
+const inwardScanner = MediStockBarcode.attach({
+    inputId: "inwardBarcodeInput",
+    scanBtnId: "inwardScanBtn",
+    statusId: "inwardBarcodeStatus",
+    onResult: async (code, data) => {
+        if (!data || !data.found) {
+            inwardStatus.innerHTML = `<span class="text-danger">Not found. <a href="/products/add?barcode=${encodeURIComponent(code)}">Register Product?</a></span>`;
+            return;
+        }
+        inwardProd.value = String(data.id);
+        if (data.latest_batch) {
+            if (data.latest_batch.supplier_id) inwardSupplier.value = String(data.latest_batch.supplier_id);
+            inwardPP.value = data.latest_batch.purchase_price;
+            inwardMrp.value = data.latest_batch.mrp;
+            inwardSP.value = data.latest_batch.selling_price;
+        }
+        inwardStatus.innerHTML = `<span class="text-success fw-semibold">Filled: ${data.product_name}</span>`;
+        inwardBatch.focus();
+    }
+});
+
+const urlParams = new URLSearchParams(window.location.search);
+if (urlParams.get("barcode")) {
+    inwardScanner.processCode(urlParams.get("barcode"));
+}
+</script>
+{% endblock %}

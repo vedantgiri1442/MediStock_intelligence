@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Edit Product — MediStock Intelligence{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h3 class="fw-bold mb-0">Edit Product: {{ product.product_name }}</h3>
+        <small class="text-muted">Code: <code>{{ product.product_code }}</code></small>
+    </div>
+    <a href="{{ url_for('products.detail_product', product_id=product.id) }}" class="btn btn-outline-secondary btn-sm">Back to Details</a>
+</div>
+
+<div class="card ms-card">
+    <div class="card-body p-4">
+        <form method="POST" enctype="multipart/form-data" class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Product Name <span class="text-danger">*</span></label>
+                <input type="text" name="product_name" class="form-control" value="{{ product.product_name }}" required>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Category</label>
+                <select name="category" class="form-select">
+                    {% for cat in categories %}
+                    <option value="{{ cat }}" {% if product.category == cat %}selected{% endif %}>{{ cat }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Status</label>
+                <select name="status" class="form-select">
+                    <option value="Active" {% if product.status == 'Active' %}selected{% endif %}>Active</option>
+                    <option value="Inactive" {% if product.status == 'Inactive' %}selected{% endif %}>Inactive</option>
+                </select>
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Barcode</label>
+                <input type="text" name="barcode" class="form-control" value="{{ product.barcode or '' }}">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Manufacturer</label>
+                <input type="text" name="manufacturer" class="form-control" value="{{ product.manufacturer or '' }}">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Composition</label>
+                <input type="text" name="composition" class="form-control" value="{{ product.composition or '' }}">
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Pack Size</label>
+                <input type="text" name="pack_size" class="form-control" value="{{ product.pack_size or '' }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Unit</label>
+                <select name="unit" class="form-select">
+                    {% for u in units %}
+                    <option value="{{ u }}" {% if product.unit == u %}selected{% endif %}>{{ u }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Min Stock Level</label>
+                <input type="number" name="min_stock_level" min="0" class="form-control" value="{{ product.min_stock_level if product.min_stock_level is not none else 10 }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Stock Already on Order</label>
+                <input type="number" name="stock_on_order" min="0" class="form-control" value="{{ product.stock_on_order or 0 }}">
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Replace Product Image</label>
+                <input type="file" name="product_image" accept=".png,.jpg,.jpeg,.webp" class="form-control">
+            </div>
+
+            <div class="col-12 pt-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary px-4">Save Changes</button>
+                <a href="{{ url_for('products.detail_product', product_id=product.id) }}" class="btn btn-light border">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

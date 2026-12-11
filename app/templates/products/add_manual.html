@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Manual Product Entry — MediStock Intelligence{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h3 class="fw-bold mb-0">Manual Product Entry</h3>
+        <small class="text-muted">Register a new medicine product into the local catalog (with instant barcode scan &amp; duplicate check)</small>
+    </div>
+    <a href="{{ url_for('products.list_products') }}" class="btn btn-outline-secondary btn-sm">Back to Products</a>
+</div>
+
+<div id="duplicateBarcodeAlert" class="alert alert-warning d-none"></div>
+
+<div class="card ms-card">
+    <div class="card-body p-4">
+        <form method="POST" enctype="multipart/form-data" class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Product Name <span class="text-danger">*</span></label>
+                <input type="text" name="product_name" id="manualProdName" class="form-control" value="{{ prefill.get('product_name', '') }}" placeholder="e.g. Paracetamol 650mg (Dolo 650)" required>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Category <span class="text-danger">*</span></label>
+                <select name="category" class="form-select" required>
+                    {% for cat in categories %}
+                    <option value="{{ cat }}" {% if prefill.get('category') == cat %}selected{% endif %}>{{ cat }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Barcode Number</label>
+                <div class="input-group">
+                    <input type="text" name="barcode" id="manualProdBarcode" class="form-control" value="{{ prefill.get('barcode', '') }}" placeholder="Scan or type">
+                    <button type="button" id="manualProdScanBtn" class="btn btn-outline-primary" title="Scan Barcode with Camera">
+                        <i class="bi bi-camera"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Manufacturer</label>
+                <input type="text" name="manufacturer" class="form-control" value="{{ prefill.get('manufacturer', '') }}" placeholder="e.g. Micro Labs Ltd">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Composition / Active Ingredients</label>
+                <input type="text" name="composition" class="form-control" value="{{ prefill.get('composition', '') }}" placeholder="e.g. Paracetamol IP 650mg">
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Pack Size</label>
+                <input type="text" name="pack_size" class="form-control" value="{{ prefill.get('pack_size', '') }}" placeholder="e.g. 15 Tablets / 100ml">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Unit</label>
+                <select name="unit" class="form-select">
+                    {% for u in units %}
+                    <option value="{{ u }}" {% if prefill.get('unit') == u %}selected{% endif %}>{{ u }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Minimum Stock Level <span class="text-danger">*</span></label>
+                <input type="number" name="min_stock_level" min="0" class="form-control" value="{{ prefill.get('min_stock_level', 10) }}" required>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Product Image (Optional)</label>
+                <input type="file" name="product_image" accept=".png,.jpg,.jpeg,.webp" class="form-control">
+            </div>
+
+            <div class="col-12 pt-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary px-4"><i class="bi bi-check-lg me-1"></i>Register Product</button>
+                <a href="{{ url_for('products.list_products') }}" class="btn btn-light border">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const dupAlert = document.getElementById("duplicateBarcodeAlert");
+const manualName = document.getElementById("manualProdName");
+
+MediStockBarcode.attach({
+    inputId: "manualProdBarcode",
+    scanBtnId: "manualProdScanBtn",
+    onResult: async (code, data) => {
+        if (data && data.found) {
+            dupAlert.classList.remove("d-none");
+            dupAlert.innerHTML = `
+                <strong>Already Registered!</strong> Barcode <code>${code}</code> belongs to
+                <strong>${data.product_name}</strong> (${data.product_code}).
+                <a href="${data.add_batch_url}" class="btn btn-sm btn-success ms-2">Add New Batch</a>
+                <a href="${data.detail_url}" class="btn btn-sm btn-outline-dark ms-1">View Product</a>
+            `;
+        } else {
+            dupAlert.classList.add("d-none");
+            manualName.focus();
+        }
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% block title %}Stock Outward — MediStock Intelligence{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h3 class="fw-bold mb-0">Stock Outward</h3>
+        <small class="text-muted">Scan barcode to auto-fill product &amp; batches; record Sold, Damaged, Expired, or Stock Adjustment exits</small>
+    </div>
+    <a href="{{ url_for('stock.history') }}" class="btn btn-outline-secondary btn-sm">Movement History</a>
+</div>
+
+<div class="card ms-card mb-3 border-warning border-opacity-50">
+    <div class="card-body py-3">
+        <div class="row g-2 align-items-center">
+            <div class="col-md-3">
+                <span class="fw-semibold small text-dark"><i class="bi bi-upc-scan me-1"></i>Scan Barcode:</span>
+            </div>
+            <div class="col-md-6">
+                <div class="input-group input-group-sm">
+                    <input type="text" id="outwardBarcodeInput" class="form-control" placeholder="Scan barcode to auto-select product &amp; batch..." autofocus>
+                    <button type="button" id="outwardScanBtn" class="btn btn-warning fw-semibold">
+                        <i class="bi bi-camera me-1"></i>Scan with Camera
+                    </button>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div id="outwardBarcodeStatus" class="small text-muted">Ready to scan</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card ms-card mb-4">
+    <div class="card-body">
+        <form method="POST" class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Product <span class="text-danger">*</span></label>
+                <select name="product_id" id="outwardProduct" class="form-select" required>
+                    <option value="">-- Select Product --</option>
+                    {% for p in products %}
+                    <option value="{{ p.id }}">{{ p.product_name }} ({{ p.product_code }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Batch <span class="text-danger">*</span></label>
+                <select name="batch_id" id="outwardBatch" class="form-select" required>
+                    <option value="">-- Select Product First --</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Outward Type <span class="text-danger">*</span></label>
+                <select name="outward_type" id="outwardType" class="form-select" required>
+                    <option value="Sold">Sold</option>
+                    <option value="Damaged">Damaged</option>
+                    <option value="Expired">Expired</option>
+                    <option value="Adjustment">Stock Adjustment / Loss</option>
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Quantity <span class="text-danger">*</span></label>
+                <input type="number" name="quantity" id="outwardQty" min="1" class="form-control" required>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Selling Price (if Sold)</label>
+                <input type="number" step="0.01" min="0" name="unit_price" id="outwardPrice" class="form-control" placeholder="Auto from batch">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Transaction Date <span class="text-danger">*</span></label>
+                <input type="date" name="outward_date" class="form-control" value="{{ today_str }}" required>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Reason / Remarks</label>
+                <input type="text" name="reason" class="form-control" placeholder="Optional details">
+            </div>
+
+            <div class="col-12">
+                <button type="submit" class="btn btn-warning fw-semibold px-4"><i class="bi bi-box-arrow-up me-1"></i>Record Stock Outward</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card ms-card">
+    <div class="card-header bg-white fw-semibold">Recent Stock Outward Records</div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 ms-table">
+            <thead>
+                <tr><th>Date</th><th>Product</th><th>Batch</th><th>Type</th><th>Quantity</th><th>Unit Price</th><th>Reason</th></tr>
+            </thead>
+            <tbody>
+                {% for item in recent_outwards %}
+                <tr>
+                    <td>{{ item.outward_date.strftime('%Y-%m-%d') if item.outward_date else '-' }}</td>
+                    <td class="fw-semibold">{{ item.product_name }}</td>
+                    <td><code>{{ item.batch_number }}</code></td>
+                    <td><span class="badge bg-{{ 'success' if item.outward_type == 'Sold' else 'danger' }}">{{ item.outward_type }}</span></td>
+                    <td>-{{ item.quantity }}</td>
+                    <td>&#8377;{{ "%.2f"|format(item.unit_price or 0) }}</td>
+                    <td class="small text-muted">{{ item.reason }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" class="text-center text-muted py-3">No outward records yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const prodSelect = document.getElementById("outwardProduct");
+const batchSelect = document.getElementById("outwardBatch");
+const priceInput = document.getElementById("outwardPrice");
+const qtyInput = document.getElementById("outwardQty");
+const outStatus = document.getElementById("outwardBarcodeStatus");
+
+async function loadOutwardBatches(pid) {
+    batchSelect.innerHTML = '<option value="">Loading...</option>';
+    priceInput.value = "";
+    if (!pid) {
+        batchSelect.innerHTML = '<option value="">-- Select Product First --</option>';
+        return;
+    }
+    const resp = await fetch(`/stock/api/product-batches/${pid}`);
+    const batches = await resp.json();
+    if (!batches.length) {
+        batchSelect.innerHTML = '<option value="">No batches with available stock</option>';
+        return;
+    }
+    batchSelect.innerHTML = '<option value="">-- Select Batch --</option>';
+    batches.forEach((b) => {
+        const tag = b.sellable ? "" : " [BLOCKED FOR SALE - EXPIRED/QUARANTINED]";
+        const opt = document.createElement("option");
+        opt.value = b.id;
+        opt.dataset.price = b.selling_price;
+        opt.textContent = `${b.batch_number} | Qty: ${b.available_qty} | Exp: ${b.expiry_date} (${b.status})${tag}`;
+        batchSelect.appendChild(opt);
+    });
+    // Auto-select first available batch for fast flow
+    batchSelect.selectedIndex = 1;
+    priceInput.value = batches[0].selling_price;
+}
+
+prodSelect.addEventListener("change", () => loadOutwardBatches(prodSelect.value));
+
+batchSelect.addEventListener("change", () => {
+    const selected = batchSelect.options[batchSelect.selectedIndex];
+    if (selected && selected.dataset.price) {
+        priceInput.value = selected.dataset.price;
+    }
+});
+
+MediStockBarcode.attach({
+    inputId: "outwardBarcodeInput",
+    scanBtnId: "outwardScanBtn",
+    statusId: "outwardBarcodeStatus",
+    onResult: async (code, data) => {
+        if (!data || !data.found) {
+            outStatus.innerHTML = `<span class="text-danger">Barcode ${code} not found in catalog.</span>`;
+            return;
+        }
+        prodSelect.value = String(data.id);
+        await loadOutwardBatches(data.id);
+        outStatus.innerHTML = `<span class="text-success fw-semibold">Filled: ${data.product_name}</span>`;
+        qtyInput.focus();
+    }
+});
+</script>
+{% endblock %}

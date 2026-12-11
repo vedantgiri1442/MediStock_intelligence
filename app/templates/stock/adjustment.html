@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}Stock Adjustment — MediStock Intelligence{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h3 class="fw-bold mb-0">Stock Adjustment &amp; Write-Off</h3>
+        <small class="text-muted">Scan barcode to auto-select product &amp; batch; deduct damaged, expired, or lost stock</small>
+    </div>
+</div>
+
+<div class="card ms-card mb-3 border-danger border-opacity-50">
+    <div class="card-body py-3">
+        <div class="row g-2 align-items-center">
+            <div class="col-md-3">
+                <span class="fw-semibold small text-dark"><i class="bi bi-upc-scan me-1"></i>Scan Barcode:</span>
+            </div>
+            <div class="col-md-6">
+                <div class="input-group input-group-sm">
+                    <input type="text" id="adjBarcodeInput" class="form-control" placeholder="Scan barcode to auto-select product &amp; batch...">
+                    <button type="button" id="adjScanBtn" class="btn btn-danger">
+                        <i class="bi bi-camera me-1"></i>Scan with Camera
+                    </button>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div id="adjBarcodeStatus" class="small text-muted">Ready to scan</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card ms-card mb-4">
+    <div class="card-body">
+        <form method="POST" class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Product <span class="text-danger">*</span></label>
+                <select name="product_id" id="adjProduct" class="form-select" required>
+                    <option value="">-- Select Product --</option>
+                    {% for p in products %}
+                    <option value="{{ p.id }}">{{ p.product_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Batch <span class="text-danger">*</span></label>
+                <select name="batch_id" id="adjBatch" class="form-select" required>
+                    <option value="">-- Select Product First --</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Adjustment Category <span class="text-danger">*</span></label>
+                <select name="outward_type" class="form-select" required>
+                    <option value="Adjustment">Stock Adjustment / Loss</option>
+                    <option value="Damaged">Damaged Stock</option>
+                    <option value="Expired">Expired Stock Disposal</option>
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Quantity to Deduct <span class="text-danger">*</span></label>
+                <input type="number" name="quantity" id="adjQty" min="1" class="form-control" required>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Date <span class="text-danger">*</span></label>
+                <input type="date" name="outward_date" class="form-control" value="{{ today_str }}" required>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold">Reason <span class="text-danger">*</span></label>
+                <input type="text" name="reason" class="form-control" placeholder="e.g. Broken bottle during handling / Expired stock removed" required>
+            </div>
+            <div class="col-12">
+                <button type="submit" class="btn btn-danger px-4">Apply Adjustment</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card ms-card">
+    <div class="card-header bg-white fw-semibold">Recent Adjustments / Disposals</div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 ms-table">
+            <thead><tr><th>Date</th><th>Product</th><th>Batch</th><th>Type</th><th>Qty</th><th>Reason</th></tr></thead>
+            <tbody>
+                {% for item in adjustments %}
+                <tr>
+                    <td>{{ item.outward_date.strftime('%Y-%m-%d') if item.outward_date else '-' }}</td>
+                    <td class="fw-semibold">{{ item.product_name }}</td>
+                    <td><code>{{ item.batch_number }}</code></td>
+                    <td><span class="badge bg-danger">{{ item.outward_type }}</span></td>
+                    <td>-{{ item.quantity }}</td>
+                    <td class="small">{{ item.reason }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" class="text-center text-muted py-3">No adjustments recorded.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const adjProd = document.getElementById("adjProduct");
+const adjBatch = document.getElementById("adjBatch");
+const adjQty = document.getElementById("adjQty");
+const adjStatus = document.getElementById("adjBarcodeStatus");
+
+async function loadAdjBatches(pid) {
+    if (!pid) { adjBatch.innerHTML = '<option value="">-- Select Product First --</option>'; return; }
+    const resp = await fetch(`/stock/api/product-batches/${pid}`);
+    const batches = await resp.json();
+    adjBatch.innerHTML = '<option value="">-- Select Batch --</option>';
+    batches.forEach((b) => {
+        const opt = document.createElement("option");
+        opt.value = b.id;
+        opt.textContent = `${b.batch_number} (Avail: ${b.available_qty}, Exp: ${b.expiry_date})`;
+        adjBatch.appendChild(opt);
+    });
+    if (batches.length > 0) adjBatch.selectedIndex = 1;
+}
+
+adjProd.addEventListener("change", (e) => loadAdjBatches(e.target.value));
+
+MediStockBarcode.attach({
+    inputId: "adjBarcodeInput",
+    scanBtnId: "adjScanBtn",
+    statusId: "adjBarcodeStatus",
+    onResult: async (code, data) => {
+        if (!data || !data.found) {
+            adjStatus.innerHTML = `<span class="text-danger">Barcode ${code} not found.</span>`;
+            return;
+        }
+        adjProd.value = String(data.id);
+        await loadAdjBatches(data.id);
+        adjStatus.innerHTML = `<span class="text-success fw-semibold">Filled: ${data.product_name}</span>`;
+        adjQty.focus();
+    }
+});
+</script>
+{% endblock %}

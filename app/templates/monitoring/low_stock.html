@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Low Stock Monitoring — MediStock Intelligence{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h3 class="fw-bold mb-0">Low Stock Monitoring</h3>
+        <small class="text-muted">Products at or below configured minimum usable stock levels</small>
+    </div>
+    <a href="{{ url_for('monitoring.reorder') }}" class="btn btn-primary btn-sm">View Reorder Suggestions</a>
+</div>
+
+<div class="card ms-card mb-4">
+    <div class="card-header bg-white fw-semibold text-danger"><i class="bi bi-exclamation-triangle me-1"></i> Low Stock &amp; Out-of-Stock Products</div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 ms-table">
+            <thead>
+                <tr><th>Code</th><th>Product Name</th><th>Category</th><th>Available Usable</th><th>Min Level</th><th>Status</th><th class="text-end">Action</th></tr>
+            </thead>
+            <tbody>
+                {% for item in low_stock_items %}
+                <tr>
+                    <td><code>{{ item.product_code }}</code></td>
+                    <td class="fw-semibold">{{ item.product_name }}</td>
+                    <td class="small">{{ item.category }}</td>
+                    <td><span class="badge bg-{{ item.priority }}">{{ item.usable_stock }} {{ item.unit }}</span></td>
+                    <td>{{ item.min_stock_level }}</td>
+                    <td>{{ item.suggested_action }}</td>
+                    <td class="text-end">
+                        <a href="{{ url_for('stock.inward') }}" class="btn btn-sm btn-outline-primary">Restock</a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" class="text-center text-success py-4">All active products are above minimum stock levels!</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card ms-card">
+    <div class="card-header bg-white fw-semibold">All Active Products Stock Levels</div>
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0 ms-table">
+            <thead><tr><th>Product</th><th>Usable Stock</th><th>Minimum Level</th><th>Configure</th></tr></thead>
+            <tbody>
+                {% for p in all_products %}
+                <tr>
+                    <td>{{ p.product_name }}</td>
+                    <td>{{ p.usable_stock }} {{ p.unit }}</td>
+                    <td>{{ p.min_stock_level }}</td>
+                    <td><a href="{{ url_for('products.edit_product', product_id=p.id) }}" class="btn btn-sm btn-link p-0">Adjust Min Level</a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

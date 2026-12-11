@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}Notification Settings — MediStock Intelligence{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h3 class="fw-bold mb-0">Notification Channel Settings</h3>
+        <small class="text-muted">Enable/disable CMD, Email, WhatsApp, and SMS alerts; credentials stay securely in <code>.env</code></small>
+    </div>
+    <a href="{{ url_for('notifications.history') }}" class="btn btn-outline-secondary btn-sm">Alert History</a>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="card ms-card">
+            <div class="card-body p-4">
+                <form method="POST" class="row g-3">
+                    <input type="hidden" name="action" value="save">
+
+                    <div class="col-12"><h6 class="fw-bold text-primary mb-0">Notification Channels</h6></div>
+                    <div class="col-sm-6 col-md-3">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" name="enable_cmd" id="enCmd" {% if settings.enable_cmd %}checked{% endif %}>
+                            <label class="form-check-label fw-semibold" for="enCmd">CMD Terminal</label>
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-md-3">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" name="enable_email" id="enEmail" {% if settings.enable_email %}checked{% endif %}>
+                            <label class="form-check-label fw-semibold" for="enEmail">Email (SMTP)</label>
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-md-3">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" name="enable_whatsapp" id="enWa" {% if settings.enable_whatsapp %}checked{% endif %}>
+                            <label class="form-check-label fw-semibold" for="enWa">WhatsApp API</label>
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-md-3">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" name="enable_sms" id="enSms" {% if settings.enable_sms %}checked{% endif %}>
+                            <label class="form-check-label fw-semibold" for="enSms">SMS API</label>
+                        </div>
+                    </div>
+
+                    <div class="col-12 mt-3">
+                        <div class="form-check form-switch bg-light p-3 rounded border">
+                            <input class="form-check-input ms-0 me-2" type="checkbox" name="test_mode" id="testMode" {% if settings.test_mode %}checked{% endif %}>
+                            <label class="form-check-label fw-semibold" for="testMode">Enable Test Mode for Email / WhatsApp / SMS</label>
+                            <div class="small text-muted mt-1">When enabled, Email/WhatsApp/SMS alerts simulate cleanly and log without requiring live external API credentials.</div>
+                        </div>
+                    </div>
+
+                    <div class="col-12 mt-3"><h6 class="fw-bold text-primary mb-0">Alert Categories</h6></div>
+                    <div class="col-sm-6 col-md-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="alert_low_stock" id="alLow" {% if settings.alert_low_stock %}checked{% endif %}>
+                            <label class="form-check-label small" for="alLow">Low Stock Alert</label>
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-md-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="alert_near_expiry" id="alNear" {% if settings.alert_near_expiry %}checked{% endif %}>
+                            <label class="form-check-label small" for="alNear">Near-Expiry Alert</label>
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-md-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="alert_expired" id="alExp" {% if settings.alert_expired %}checked{% endif %}>
+                            <label class="form-check-label small" for="alExp">Expired Stock Alert</label>
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-md-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="alert_reorder" id="alRe" {% if settings.alert_reorder %}checked{% endif %}>
+                            <label class="form-check-label small" for="alRe">Reorder Reminder</label>
+                        </div>
+                    </div>
+
+                    <div class="col-md-4 mt-3">
+                        <label class="form-label small fw-semibold">Recipient Email</label>
+                        <input type="email" name="recipient_email" class="form-control" value="{{ settings.recipient_email or settings.email or '' }}" placeholder="owner@pharmacy.com">
+                    </div>
+                    <div class="col-md-4 mt-3">
+                        <label class="form-label small fw-semibold">WhatsApp Number</label>
+                        <input type="text" name="recipient_whatsapp" class="form-control" value="{{ settings.recipient_whatsapp or settings.mobile or '' }}" placeholder="+919876543210">
+                    </div>
+                    <div class="col-md-4 mt-3">
+                        <label class="form-label small fw-semibold">SMS Mobile Number</label>
+                        <input type="text" name="recipient_sms" class="form-control" value="{{ settings.recipient_sms or settings.mobile or '' }}" placeholder="+919876543210">
+                    </div>
+
+                    <div class="col-12 pt-2">
+                        <button type="submit" class="btn btn-primary px-4">Save Notification Preferences</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card ms-card mb-3">
+            <div class="card-header bg-white fw-semibold">Send Test Notification</div>
+            <div class="card-body">
+                <form method="POST" class="d-grid gap-2">
+                    <input type="hidden" name="action" value="test">
+                    <select name="test_channel" class="form-select">
+                        <option value="CMD">CMD / Python Terminal</option>
+                        <option value="Email">Email (SMTP)</option>
+                        <option value="WhatsApp">WhatsApp Business Cloud API</option>
+                        <option value="SMS">SMS Gateway API</option>
+                    </select>
+                    <button type="submit" class="btn btn-outline-success"><i class="bi bi-send me-1"></i>Send Test Alert</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card ms-card">
+            <div class="card-header bg-white fw-semibold">.env API Credential Status</div>
+            <ul class="list-group list-group-flush small">
+                <li class="list-group-item d-flex justify-content-between">
+                    <span>Email SMTP</span>
+                    <span class="badge bg-{{ 'success' if env_status.email_configured else 'secondary' }}">{{ 'Configured' if env_status.email_configured else 'Not Set in .env' }}</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between">
+                    <span>WhatsApp Cloud API</span>
+                    <span class="badge bg-{{ 'success' if env_status.whatsapp_configured else 'secondary' }}">{{ 'Configured' if env_status.whatsapp_configured else 'Not Set in .env' }}</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between">
+                    <span>SMS Gateway API</span>
+                    <span class="badge bg-{{ 'success' if env_status.sms_configured else 'secondary' }}">{{ 'Configured' if env_status.sms_configured else 'Not Set in .env' }}</span>
+                </li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

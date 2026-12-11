@@ -1,0 +1,25 @@
+# Python & Virtual Environments
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+*.egg-info/
+
+# Environment & Secrets
+.env
+
+# Uploads & Generated Reports
+app/uploads/products/*
+!app/uploads/products/.gitkeep
+app/uploads/ocr/*
+!app/uploads/ocr/.gitkeep
+reports/*
+!reports/.gitkeep
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+.pytest_cache/

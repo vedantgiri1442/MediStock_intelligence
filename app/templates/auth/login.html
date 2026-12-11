@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Admin Login — MediStock Intelligence{% endblock %}
+
+{% block auth_content %}
+<div class="ms-login-bg d-flex align-items-center justify-content-center p-3">
+    <div class="card ms-login-card">
+        <div class="card-body p-4">
+            <div class="text-center mb-4">
+                <div class="d-inline-flex align-items-center justify-content-center rounded mb-2 text-white"
+                     style="width: 46px; height: 46px; background-color: #1b4965;">
+                    <i class="bi bi-plus-lg fs-4"></i>
+                </div>
+                <h4 class="fw-bold mb-1">MediStock Intelligence</h4>
+                <p class="text-muted small mb-0">Pharmacy Stock Management System</p>
+            </div>
+
+            {% if not db_ok %}
+            <div class="alert alert-warning small">
+                <strong>MySQL Not Connected:</strong> Please start MySQL in XAMPP Control Panel and run <code>python scripts/setup_db.py</code>.
+            </div>
+            {% endif %}
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                <div class="alert alert-{{ category }} py-2 small">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+            {% endwith %}
+
+            <form method="POST">
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small">Username</label>
+                    <input type="text" name="username" class="form-control" placeholder="Enter admin username" required autofocus>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small">Password</label>
+                    <input type="password" name="password" class="form-control" placeholder="Enter password" required>
+                </div>
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" name="remember" id="rememberCheck">
+                    <label class="form-check-label small text-muted" for="rememberCheck">Remember me</label>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 fw-semibold" style="background-color: #1b4965; border-color: #1b4965;">
+                    Login
+                </button>
+            </form>
+
+            <div class="text-center mt-4 pt-3 border-top">
+                <small class="text-muted d-block mb-1">Admin account setup: <code>python scripts/create_admin.py</code></small>
+                <small class="text-muted" style="font-size: 0.74rem;">
+                    Copyright &copy; medistockIntelligency pharma &mdash; Developed by Vedant Giri. All rights are reserved.
+                </small>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

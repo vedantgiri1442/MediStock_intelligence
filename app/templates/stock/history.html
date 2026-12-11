@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Stock Movement History — MediStock Intelligence{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h3 class="fw-bold mb-0">Stock Movement History</h3>
+        <small class="text-muted">Complete audit trail of inward, sales, damaged, expired, and adjustment movements</small>
+    </div>
+</div>
+
+<div class="card ms-card mb-3">
+    <div class="card-body py-3">
+        <form method="GET" class="row g-2 align-items-end">
+            <div class="col-md-5">
+                <label class="form-label small fw-semibold mb-1">Product</label>
+                <select name="product_id" class="form-select form-select-sm">
+                    <option value="">All Products</option>
+                    {% for p in products %}
+                    <option value="{{ p.id }}" {% if selected_product == (p.id|string) %}selected{% endif %}>{{ p.product_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold mb-1">Movement Type</label>
+                <select name="type" class="form-select form-select-sm">
+                    <option value="">All Types</option>
+                    {% for t in ['INWARD', 'SALE', 'DAMAGED', 'EXPIRED', 'ADJUSTMENT'] %}
+                    <option value="{{ t }}" {% if selected_type == t %}selected{% endif %}>{{ t }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-1">
+                <button type="submit" class="btn btn-dark btn-sm w-100">Filter</button>
+                <a href="{{ url_for('stock.history') }}" class="btn btn-outline-secondary btn-sm">Reset</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card ms-card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 ms-table">
+            <thead>
+                <tr><th>Transaction ID</th><th>Product Name</th><th>Batch</th><th>Type</th><th>Qty</th><th>Date</th><th>Details</th></tr>
+            </thead>
+            <tbody>
+                {% for m in movements %}
+                <tr>
+                    <td><code>{{ m.transaction_code }}</code></td>
+                    <td class="fw-semibold">{{ m.product_name }}</td>
+                    <td><code>{{ m.batch_number }}</code></td>
+                    <td>
+                        <span class="badge bg-{{ 'success' if m.movement_type == 'INWARD' else ('primary' if m.movement_type == 'SALE' else 'danger') }}">
+                            {{ m.movement_type }}
+                        </span>
+                    </td>
+                    <td class="fw-bold {{ 'text-success' if m.quantity > 0 else 'text-danger' }}">{{ '+' if m.quantity > 0 }}{{ m.quantity }}</td>
+                    <td>{{ m.transaction_date.strftime('%Y-%m-%d') if m.transaction_date else '-' }}</td>
+                    <td class="small text-muted">{{ m.remarks }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" class="text-center text-muted py-4">No movements match your filters.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
